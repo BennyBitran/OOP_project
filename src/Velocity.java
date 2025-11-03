@@ -17,9 +17,9 @@ public class Velocity {
      * @return a new instance of Velocity built from the given direction and speed
      */
     public static Velocity fromAngleAndSpeed(double angle, double speed) {
-        //split vector into its x and y components
-        double dx = Math.sin(angle) * speed;
-        double dy = Math.cos(angle) * speed;
+        double rad = Math.toRadians(angle);
+        double dx = speed * Math.sin(rad);
+        double dy = -speed * Math.cos(rad); // minus: up = negative screen y
         return new Velocity(dx, dy);
     }
 

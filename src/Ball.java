@@ -15,7 +15,7 @@ import biuoop.DrawSurface;
  * @version 1.0
  * @since 2024-12-28
  */
-public class Ball {
+public class Ball implements Sprite {
     //MARGIN_OF_ERROR final argument is used in order to enlarge small balls abstract radius
     //since small and fast balls jump over the line and don't bounce back
     private static final double EPSILON = 0.000001;
@@ -24,6 +24,8 @@ public class Ball {
     private int radius;
     private Color color;
     private Velocity velocity;
+    private GameEnvironment environment;
+
 
     /**
      * Constructor
@@ -49,6 +51,10 @@ public class Ball {
      */
     public Ball(int x, int y, int r, Color color) {
         this(new Point((double) x, (double) y), r, color);
+    }
+
+    public void setGameEnvironment(GameEnvironment env) {
+        this.environment = env;
     }
 
     /**
@@ -77,72 +83,45 @@ public class Ball {
         return velocity;
     }
 
-    private static boolean areEquals(double d1, double d2) {
-        return Math.abs(d1 - d2) <= 0.000001;
-    }
+    //DONT FORGET TO JAVADOC THIS METHOD!!
+    public void moveOneStep() {
+        if (this.velocity == null
+                || (this.velocity.getDx() == 0 && this.getVelocity().getDy() == 0)) {
+            return;
+        }
+        if (this.environment == null) {
+            this.center = this.velocity.applyToPoint(this.center);
+            return;
+        }
 
-    /**
-     * moves the ball one step in the direction of its velocity inside its outer frame (ignoring inner boxes)
-     *
-     * <p>
-     * important note: array values needs to be arranged in the following manner: {left x, right x, bottom y, top y}
-     * </p>
-     *
-     * @param outerLimits array of integers representing outer edges of its perimeter
-     */
-    public void moveOneStep(int[] outerLimits) {
-        //change velocity's direction (bounce) if the ball hits outer limits
-        this.bounceOffExternalBox(outerLimits);
-        //apply velocity (a single step) to the ball
-        this.center = this.getVelocity().applyToPoint(this.center);
-    }
+        Point next = this.velocity.applyToPoint(this.center);
+        Line trajectory = new Line(this.center, next);
 
-    /**
-     * moves the ball one step in the direction of its velocity, bouncing off outer perimeter and inner boxes
-     *
-     * <p>
-     * important note: same as before, array values needs to be arranged in the following manner:
-     * {left x, right x, bottom y, top y}
-     * </p>
-     *
-     * @param outerLimits array of integers representing outer edges of its perimeter
-     * @param squares     array of arrays of integers representing inner boxes to bounce off
-     */
-    public void moveOneStepWithRectangles(int[] outerLimits, int[][] squares) {
-        //check outer limits
-        this.bounceOffExternalBox(outerLimits);
-        //for each inner box (square) passed to the function -- check if the ball needs to bounce off it
-        for (int[] square : squares) {
-            this.bounceOffInternalBox(square);
-        }
-        this.center = this.getVelocity().applyToPoint(this.center);
-    }
+        CollisionInfo info = this.environment.getClosestCollision(trajectory);
 
-    /**
-     * Change balls velocity's direction in case of impact with outer limits
-     *
-     * <p>
-     * note: external box is the easier case where we need to check distance from center of the ball
-     * only in the horizontal and vertical planes.
-     * </p>
-     * @param outerLimits array representing outer limits of the perimeter
-     */
-    public void bounceOffExternalBox(int[] outerLimits) {
-        int r = this.radius;
-        //in case ball can jump further than twice its size, it means he can skip over a line
-        if (this.velocity.getVelocitySize() > r * 2) {
-            //in that case -- add a margin of error
-            r += MARGIN_OF_ERROR;
+        //no collision
+        if (info == null) {
+            this.center = next;
+            return;
         }
-        //check if ball is intersecting a line and its direction is into that edge
-        if ((this.getX() <= outerLimits[0] + r && this.getVelocity().getDx() < 0)
-                || (this.getX() >= outerLimits[1] - r && this.getVelocity().getDx() > 0)) {
-            this.setVelocity(-this.getVelocity().getDx(), this.getVelocity().getDy());
-        }
-        if ((this.getY() <= outerLimits[2] + r && this.getVelocity().getDy() < 0)
-                || (this.getY() >= outerLimits[3] - r && this.getVelocity().getDy() > 0)) {
-            this.setVelocity(this.getVelocity().getDx(), -this.getVelocity().getDy());
-        }
+
+        //collision: move just before impact, and notify with hit()
+        final double eps = 1e-6;
+        //step back 10% of radius size or minimum 0.05
+        final double back = Math.max(0.05, 0.1 * this.getSize());
+        double dx = this.velocity.getDx();
+        double dy = this.velocity.getDy();
+        double speed = Math.sqrt(dx * dx + dy * dy);
+        //make ux and uy represent the unit vector for the velocity vector
+        //(same direction with size 1)
+        double ux = dx / speed, uy = dy / speed;
+
+        Point hit = info.collisionPoint();
+        //step 1 epsilon befor the actual collision point to avoid sticking
+        this.center = new Point(hit.getX() - ux * back, hit.getY() - uy * back);
+
+        // update velocity based on the collided object
+        this.velocity = info.collisionObject().hit(hit, this.velocity);
     }
 
     /**
@@ -150,7 +129,8 @@ public class Ball {
      *
      * <p>
      * decided to add a small margin of error since small and fast balls would just jump over lines
-     *</p>
+     * </p>
+     *
      * @param line to check intersection with the ball
      * @return True if lines intersect, false otherwise
      */
@@ -189,32 +169,8 @@ public class Ball {
         return distanceToStart - EPSILON <= r || distanceToEnd - EPSILON <= r;
     }
 
-    /**
-     * Changes ball's velocity if intersecting with square's border
-     *
-     * <p>
-     * note: the case of internal boxes is more complex than the external since we need to check intersection from
-     * all directions. hence it uses a helper method (isIntersectingWithLine)
-     * </p>
-     * @param square is an array of integers representing an internal rectangle that the ball needs to bounce off it
-     */
-    private void bounceOffInternalBox(int[] square) {
-        Line left = new Line(square[0], square[3], square[0], square[2]);
-        Line right = new Line(square[1], square[2], square[1], square[3]);
-        Line top = new Line(square[1], square[3], square[0], square[3]);
-        Line bottom = new Line(square[1], square[2], square[0], square[2]);
-        if (this.isIntersectingWithLine(left) && this.getVelocity().getDx() > 0) {
-            this.setVelocity(-this.getVelocity().getDx(), this.getVelocity().getDy());
-        }
-        if (this.isIntersectingWithLine(right) && this.getVelocity().getDx() < 0) {
-            this.setVelocity(-this.getVelocity().getDx(), this.getVelocity().getDy());
-        }
-        if (this.isIntersectingWithLine(top) && this.getVelocity().getDy() < 0) {
-            this.setVelocity(this.getVelocity().getDx(), -this.getVelocity().getDy());
-        }
-        if (this.isIntersectingWithLine(bottom) && this.getVelocity().getDy() > 0) {
-            this.setVelocity(this.getVelocity().getDx(), -this.getVelocity().getDy());
-        }
+    private static boolean areEquals(double d1, double d2) {
+        return Math.abs(d1 - d2) <= 0.000001;
     }
 
     /**
@@ -253,5 +209,13 @@ public class Ball {
     public void drawOn(DrawSurface surface) {
         surface.setColor(this.color);
         surface.fillCircle(this.getX(), this.getY(), this.getSize());
+    }
+
+    public void timePassed() {
+        this.moveOneStep();
+    }
+
+    public void addToGame(Game g) {
+        g.addSprite(this);
     }
 }

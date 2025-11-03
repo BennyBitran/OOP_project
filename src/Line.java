@@ -197,7 +197,10 @@ public class Line {
             //check non-vertical line y value on the vertical line x value to check if they intersect
             double b = nonVertical.end.getY() - (nonVertical.end.getX() * nonVertical.slope());
             double y = (nonVertical.slope() * vertical.start.getX()) + b;
-            return (y >= vertical.start.getY() - EPSILON && y <= vertical.end.getY() + EPSILON);
+            double vyMin = Math.min(vertical.start.getY(), vertical.end.getY());
+            double vyMax = Math.max(vertical.start.getY(), vertical.end.getY());
+            //return if the y intersection value is in between the others y range
+            return (y >= vyMin - EPSILON && y <= vyMax + EPSILON);
         }
         // Case: both lines are not vertical, so slopes can be calculated using slope()
         double slope1 = this.slope();
@@ -334,6 +337,33 @@ public class Line {
     public void drawOn(Color c, DrawSurface d) {
         d.setColor(c);
         d.drawLine((int) this.start.getX(), (int) this.start.getY(), (int) this.end.getX(), (int) this.end.getY());
+    }
+
+    /**
+     * find the closest intersection point to the start point of the line
+     * returns null if no intersection found
+     *
+     * @param rect is the rectangle
+     */
+    public Point closestIntersectionToStartOfLine(Rectangle rect) {
+        //get a list of intersection points of line with rect
+        java.util.List<Point> intersections = rect.intersectionPoints(this);
+        if (intersections.isEmpty()) {
+            return null;
+        }
+
+        Point closest = intersections.get(0);
+        double minDist = this.start().distance(closest);
+
+        for (int i = 1; i < intersections.size(); i++) {
+            Point p = intersections.get(i);
+            double dist = this.start().distance(p);
+            if (dist < minDist) {
+                minDist = dist;
+                closest = p;
+            }
+        }
+        return closest;
     }
 
     /*
