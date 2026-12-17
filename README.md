@@ -2,6 +2,8 @@
 
 A complete multi-level Arkanoid arcade game implemented in Java (`biuoop-1.4`), demonstrating clean Object-Oriented Design patterns including **Observer (`HitListener` / `HitNotifier`)**, **Decorator (`KeyPressStoppableAnimation`)**, **Strategy (`LevelInformation`)**, and a decoupled **60 FPS Animation Loop**.
 
+![Arkanoid 4 Levels Showcase](assets/levels_showcase.png)
+
 ## Architecture & Design Patterns
 
 - **Collision & Physics (`Collidable`, `GameEnvironment`, `Line`, `Rectangle`, `Ball`, `Paddle`):** Swept trajectory collision detection against the nearest intersecting edge, plus segmented 5-zone paddle rebound angles (`300°`, `330°`, `0°`, `30°`, `60°`).
