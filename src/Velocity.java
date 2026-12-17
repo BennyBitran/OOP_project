@@ -1,4 +1,4 @@
-// 208665000 Benny Bitran
+// Benny Bitran
 
 /**
  * @author Benny Bitran <Bennybitran@gmail.com>

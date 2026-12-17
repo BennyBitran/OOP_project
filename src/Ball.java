@@ -1,4 +1,4 @@
-// 208665000 Benny Bitran
+// Benny Bitran
 
 import java.awt.Color;
 
@@ -121,7 +121,7 @@ public class Ball implements Sprite {
         this.center = new Point(hit.getX() - ux * back, hit.getY() - uy * back);
 
         // update velocity based on the collided object
-        this.velocity = info.collisionObject().hit(hit, this.velocity);
+        this.velocity = info.collisionObject().hit(this, hit, this.velocity);
     }
 
     /**
@@ -209,13 +209,19 @@ public class Ball implements Sprite {
     public void drawOn(DrawSurface surface) {
         surface.setColor(this.color);
         surface.fillCircle(this.getX(), this.getY(), this.getSize());
+        surface.setColor(Color.BLACK);
+        surface.drawCircle(this.getX(), this.getY(), this.getSize());
     }
 
     public void timePassed() {
         this.moveOneStep();
     }
 
-    public void addToGame(Game g) {
+    public void addToGame(GameLevel g) {
         g.addSprite(this);
+    }
+
+    public void removeFromGame(GameLevel g) {
+        g.removeSprite(this);
     }
 }

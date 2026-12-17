@@ -79,7 +79,7 @@ public class Paddle implements Sprite, Collidable {
     // "fun" bounce: split top edge into 5 equal regions with different outgoing angles
     // angles (degrees): 300, 330, 0 (pure horizontal reflect), 30, 60
     @Override
-    public Velocity hit(Point collisionPoint, Velocity currentVelocity) {
+    public Velocity hit(Ball hitter, Point collisionPoint, Velocity currentVelocity) {
         double cx = collisionPoint.getX();
         double leftX = rect.getUpperLeft().getX();
         double topY = rect.getUpperLeft().getY();
@@ -125,8 +125,13 @@ public class Paddle implements Sprite, Collidable {
     }
 
 
-    public void addToGame(Game g) {
+    public void addToGame(GameLevel g) {
         g.addSprite(this);
         g.addCollidable(this);
+    }
+
+    public void removeFromGame(GameLevel g) {
+        g.removeSprite(this);
+        g.removeCollidable(this);
     }
 }

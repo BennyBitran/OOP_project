@@ -1,10 +1,8 @@
-import java.awt.Color;
-
+/**
+ * Legacy launcher wrapper delegating to {@link ArkanoidGame}.
+ */
 public class Ass3Game {
     public static void main(String[] args) {
-        Game game = new Game();
-        game.initialize();
-        game.run();
+        ArkanoidGame.main(args);
     }
 }
-
